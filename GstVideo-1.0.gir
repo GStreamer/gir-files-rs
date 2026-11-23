@@ -2882,6 +2882,11 @@ Default is 0: let the resampler choose a good value.</doc>
 of cores.</doc>
       <type name="utf8" c:type="gchar*"/>
     </constant>
+    <constant name="VIDEO_CONVERTER_OPT_USE_FASTPATHS" value="GstVideoConverter.use-fastpaths" c:type="GST_VIDEO_CONVERTER_OPT_USE_FASTPATHS" version="1.30">
+      <doc xml:space="preserve">#G_TYPE_BOOLEAN, whether to use fast paths. Fast paths can lead to slightly
+less accurate conversions. Default %TRUE</doc>
+      <type name="utf8" c:type="gchar*"/>
+    </constant>
     <function-macro name="VIDEO_DECODER" c:identifier="GST_VIDEO_DECODER" introspectable="0">
       <parameters>
         <parameter name="obj">
@@ -12346,8 +12351,10 @@ info in @drm_info.</doc>
       </method>
       <method name="to_video_info" c:identifier="gst_video_info_dma_drm_to_video_info" version="1.24">
         <doc xml:space="preserve">Convert the #GstVideoInfoDmaDrm into a traditional #GstVideoInfo with
-recognized video format. For DMA kind memory, the non linear DMA format
-should be recognized as #GST_VIDEO_FORMAT_DMA_DRM. This helper function
+recognized video format. For DMA kind memory, if no native GStreamer format
+corresponds to the same fourcc and modifier, it fallbacks to a format with
+the same fourcc ignoring the modifier. If no native GStreamer format
+corresponds to this fourcc, %FALSE is returned. This helper function
 sets @info's video format into the default value according to @drm_info's
 drm_fourcc field.</doc>
         <return-value transfer-ownership="none">
@@ -12386,7 +12393,17 @@ it before calling this function.</doc>
       </function>
       <function name="from_video_info" c:identifier="gst_video_info_dma_drm_from_video_info" version="1.24">
         <doc xml:space="preserve">Fills @drm_info if @info's format has a valid drm format and @modifier is also
-valid</doc>
+valid
+
+Since 1.30 non-linear @info formats are allowed, they will be converted to
+the corresponding format with the same fourcc and @modifier. If @modifier is
+DRM_FORMAT_MOD_INVALID, the modifier from @info is preserved. If non-linear
+#GstVideoFormat exists for the given fourcc and modifier
+(e.g. GST_VIDEO_FORMAT_NV12_4L4), it will be used instead of
+#GST_VIDEO_FORMAT_DMA_DRM.
+
+The @modifier parameter is considered deprecated, and should always be set to
+DRM_FORMAT_MOD_INVALID.</doc>
         <return-value transfer-ownership="none">
           <doc xml:space="preserve">%TRUE if @drm_info is filled correctly.</doc>
           <type name="gboolean" c:type="gboolean"/>
@@ -20055,7 +20072,17 @@ it before calling this function.</doc>
     </function>
     <function name="video_info_dma_drm_from_video_info" c:identifier="gst_video_info_dma_drm_from_video_info" moved-to="VideoInfoDmaDrm.from_video_info" version="1.24">
       <doc xml:space="preserve">Fills @drm_info if @info's format has a valid drm format and @modifier is also
-valid</doc>
+valid
+
+Since 1.30 non-linear @info formats are allowed, they will be converted to
+the corresponding format with the same fourcc and @modifier. If @modifier is
+DRM_FORMAT_MOD_INVALID, the modifier from @info is preserved. If non-linear
+#GstVideoFormat exists for the given fourcc and modifier
+(e.g. GST_VIDEO_FORMAT_NV12_4L4), it will be used instead of
+#GST_VIDEO_FORMAT_DMA_DRM.
+
+The @modifier parameter is considered deprecated, and should always be set to
+DRM_FORMAT_MOD_INVALID.</doc>
       <return-value transfer-ownership="none">
         <doc xml:space="preserve">%TRUE if @drm_info is filled correctly.</doc>
         <type name="gboolean" c:type="gboolean"/>
