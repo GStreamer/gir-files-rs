@@ -1981,6 +1981,25 @@ inactive.</doc>
     <record name="D3D12PoolAllocatorPrivate" c:type="GstD3D12PoolAllocatorPrivate" disguised="1" opaque="1"/>
     <class name="D3D12StagingAllocator" c:symbol-prefix="d3d12_staging_allocator" c:type="GstD3D12StagingAllocator" version="1.28" parent="Gst.Allocator" glib:type-name="GstD3D12StagingAllocator" glib:get-type="gst_d3d12_staging_allocator_get_type" glib:type-struct="D3D12StagingAllocatorClass">
       <doc xml:space="preserve">Opaque GstD3D12StagingAllocator struct</doc>
+      <virtual-method name="set_active" invoker="set_active" version="1.30">
+        <doc xml:space="preserve">Activates or deactivates @allocator. An inactive pool allocator returns
+%GST_FLOW_FLUSHING from acquire_memory. Outstanding memory remains valid
+and is released when returned to the inactive pool.</doc>
+        <return-value transfer-ownership="none">
+          <doc xml:space="preserve">%TRUE if the state was changed</doc>
+          <type name="gboolean" c:type="gboolean"/>
+        </return-value>
+        <parameters>
+          <instance-parameter name="allocator" transfer-ownership="none">
+            <doc xml:space="preserve">a #GstD3D12StagingAllocator</doc>
+            <type name="D3D12StagingAllocator" c:type="GstD3D12StagingAllocator*"/>
+          </instance-parameter>
+          <parameter name="active" transfer-ownership="none">
+            <doc xml:space="preserve">the new active state</doc>
+            <type name="gboolean" c:type="gboolean"/>
+          </parameter>
+        </parameters>
+      </virtual-method>
       <method name="alloc" c:identifier="gst_d3d12_staging_allocator_alloc" version="1.28" introspectable="0">
         <doc xml:space="preserve">Allocates staging resource allocated in custom heap
 D3D12_CPU_PAGE_PROPERTY_WRITE_BACK + D3D12_MEMORY_POOL_L0.</doc>
@@ -2012,6 +2031,25 @@ or otherwise %NULL if allocation failed</doc>
           </parameter>
         </parameters>
       </method>
+      <method name="set_active" c:identifier="gst_d3d12_staging_allocator_set_active" version="1.30">
+        <doc xml:space="preserve">Activates or deactivates @allocator. An inactive pool allocator returns
+%GST_FLOW_FLUSHING from acquire_memory. Outstanding memory remains valid
+and is released when returned to the inactive pool.</doc>
+        <return-value transfer-ownership="none">
+          <doc xml:space="preserve">%TRUE if the state was changed</doc>
+          <type name="gboolean" c:type="gboolean"/>
+        </return-value>
+        <parameters>
+          <instance-parameter name="allocator" transfer-ownership="none">
+            <doc xml:space="preserve">a #GstD3D12StagingAllocator</doc>
+            <type name="D3D12StagingAllocator" c:type="GstD3D12StagingAllocator*"/>
+          </instance-parameter>
+          <parameter name="active" transfer-ownership="none">
+            <doc xml:space="preserve">the new active state</doc>
+            <type name="gboolean" c:type="gboolean"/>
+          </parameter>
+        </parameters>
+      </method>
       <field name="allocator">
         <type name="Gst.Allocator" c:type="GstAllocator"/>
       </field>
@@ -2029,8 +2067,26 @@ or otherwise %NULL if allocation failed</doc>
       <field name="allocator_class">
         <type name="Gst.AllocatorClass" c:type="GstAllocatorClass"/>
       </field>
+      <field name="set_active">
+        <callback name="set_active">
+          <return-value transfer-ownership="none">
+            <doc xml:space="preserve">%TRUE if the state was changed</doc>
+            <type name="gboolean" c:type="gboolean"/>
+          </return-value>
+          <parameters>
+            <parameter name="allocator" transfer-ownership="none">
+              <doc xml:space="preserve">a #GstD3D12StagingAllocator</doc>
+              <type name="D3D12StagingAllocator" c:type="GstD3D12StagingAllocator*"/>
+            </parameter>
+            <parameter name="active" transfer-ownership="none">
+              <doc xml:space="preserve">the new active state</doc>
+              <type name="gboolean" c:type="gboolean"/>
+            </parameter>
+          </parameters>
+        </callback>
+      </field>
       <field name="_gst_reserved" readable="0" private="1">
-        <array zero-terminated="0" fixed-size="20">
+        <array zero-terminated="0" fixed-size="19">
           <type name="gpointer" c:type="gpointer"/>
         </array>
       </field>
@@ -2086,6 +2142,79 @@ or otherwise %NULL if allocation failed</doc>
       </field>
     </record>
     <record name="D3D12StagingMemoryPrivate" c:type="GstD3D12StagingMemoryPrivate" disguised="1" opaque="1"/>
+    <class name="D3D12StagingPoolAllocator" c:symbol-prefix="d3d12_staging_pool_allocator" c:type="GstD3D12StagingPoolAllocator" version="1.30" parent="D3D12StagingAllocator" glib:type-name="GstD3D12StagingPoolAllocator" glib:get-type="gst_d3d12_staging_pool_allocator_get_type" glib:type-struct="D3D12StagingPoolAllocatorClass">
+      <doc xml:space="preserve">Opaque GstD3D12StagingPoolAllocator struct</doc>
+      <constructor name="new" c:identifier="gst_d3d12_staging_pool_allocator_new" version="1.30" introspectable="0">
+        <doc xml:space="preserve">Creates an inactive staging pool allocator. The layouts are copied and
+used for every memory allocation from this pool.</doc>
+        <return-value transfer-ownership="full">
+          <doc xml:space="preserve">a #GstD3D12StagingPoolAllocator</doc>
+          <type name="D3D12StagingPoolAllocator" c:type="GstD3D12StagingPoolAllocator*"/>
+        </return-value>
+        <parameters>
+          <parameter name="device" transfer-ownership="none">
+            <doc xml:space="preserve">a #GstD3D12Device</doc>
+            <type name="D3D12Device" c:type="GstD3D12Device*"/>
+          </parameter>
+          <parameter name="num_layouts" transfer-ownership="none">
+            <doc xml:space="preserve">layout count</doc>
+            <type name="guint" c:type="guint"/>
+          </parameter>
+          <parameter name="layouts" transfer-ownership="none">
+            <doc xml:space="preserve">resource layouts</doc>
+            <type c:type="gconstpointer" name="gconstpointer"/>
+          </parameter>
+          <parameter name="total_bytes" transfer-ownership="none">
+            <doc xml:space="preserve">total bytes to allocate</doc>
+            <type name="gsize" c:type="gsize"/>
+          </parameter>
+        </parameters>
+      </constructor>
+      <method name="acquire_memory" c:identifier="gst_d3d12_staging_pool_allocator_acquire_memory" version="1.30">
+        <doc xml:space="preserve">Acquires staging memory from @allocator.</doc>
+        <return-value transfer-ownership="none">
+          <doc xml:space="preserve">%GST_FLOW_OK on success, %GST_FLOW_FLUSHING when inactive,
+or %GST_FLOW_ERROR if allocation fails</doc>
+          <type name="Gst.FlowReturn" c:type="GstFlowReturn"/>
+        </return-value>
+        <parameters>
+          <instance-parameter name="allocator" transfer-ownership="none">
+            <doc xml:space="preserve">a #GstD3D12StagingPoolAllocator</doc>
+            <type name="D3D12StagingPoolAllocator" c:type="GstD3D12StagingPoolAllocator*"/>
+          </instance-parameter>
+          <parameter name="memory" direction="out" caller-allocates="0" transfer-ownership="full" nullable="1">
+            <doc xml:space="preserve">a #GstMemory</doc>
+            <type name="Gst.Memory" c:type="GstMemory**"/>
+          </parameter>
+        </parameters>
+      </method>
+      <field name="parent">
+        <type name="D3D12StagingAllocator" c:type="GstD3D12StagingAllocator"/>
+      </field>
+      <field name="device">
+        <type name="D3D12Device" c:type="GstD3D12Device*"/>
+      </field>
+      <field name="priv" readable="0" private="1">
+        <type name="D3D12StagingPoolAllocatorPrivate" c:type="GstD3D12StagingPoolAllocatorPrivate*"/>
+      </field>
+      <field name="_gst_reserved" readable="0" private="1">
+        <array zero-terminated="0" fixed-size="4">
+          <type name="gpointer" c:type="gpointer"/>
+        </array>
+      </field>
+    </class>
+    <record name="D3D12StagingPoolAllocatorClass" c:type="GstD3D12StagingPoolAllocatorClass" glib:is-gtype-struct-for="D3D12StagingPoolAllocator" version="1.30">
+      <doc xml:space="preserve">Opaque GstD3D12StagingPoolAllocatorClass struct</doc>
+      <field name="parent_class">
+        <type name="D3D12StagingAllocatorClass" c:type="GstD3D12StagingAllocatorClass"/>
+      </field>
+      <field name="_gst_reserved" readable="0" private="1">
+        <array zero-terminated="0" fixed-size="4">
+          <type name="gpointer" c:type="gpointer"/>
+        </array>
+      </field>
+    </record>
+    <record name="D3D12StagingPoolAllocatorPrivate" c:type="GstD3D12StagingPoolAllocatorPrivate" disguised="1" opaque="1"/>
     <function-macro name="D3D12_ALLOCATOR" c:identifier="GST_D3D12_ALLOCATOR" introspectable="0">
       <parameters>
         <parameter name="obj">
@@ -2237,6 +2366,16 @@ Default is 1.</doc>
     <constant name="D3D12_CONVERTER_OPT_PSO_SAMPLE_DESC_QUALITY" value="GstD3D12Converter.pso-sample-desc-quality" c:type="GST_D3D12_CONVERTER_OPT_PSO_SAMPLE_DESC_QUALITY" version="1.26">
       <doc xml:space="preserve">#G_TYPE_UINT, D3D12_GRAPHICS_PIPELINE_STATE_DESC.SampleDesc.Quality value to use.
 Default is 0.</doc>
+      <type name="utf8" c:type="gchar*"/>
+    </constant>
+    <constant name="D3D12_CONVERTER_OPT_RETAIN_INPUT_BUFFER" value="GstD3D12Converter.retain-input-buffer" c:type="GST_D3D12_CONVERTER_OPT_RETAIN_INPUT_BUFFER" version="1.30">
+      <doc xml:space="preserve">#G_TYPE_BOOLEAN, whether to automatically retain the input buffer
+in #GstD3D12FenceData. Disabling this option allows the caller to
+reuse the input buffer as an output in subsequent conversions
+(e.g., A -&gt; B -&gt; A) without affecting its writability.
+The caller is responsible for managing the input buffer lifetime.
+
+Default is %TRUE.</doc>
       <type name="utf8" c:type="gchar*"/>
     </constant>
     <constant name="D3D12_CONVERTER_OPT_SAMPLER_FILTER" value="GstD3D12Converter.sampler-filter" c:type="GST_D3D12_CONVERTER_OPT_SAMPLER_FILTER" version="1.26">
@@ -2424,6 +2563,24 @@ Default is #GST_D3D12_CONVERTER_ALPHA_MODE_UNSPECIFIED.</doc>
       <doc xml:space="preserve">The name of the Direct3D12 staging memory</doc>
       <type name="utf8" c:type="gchar*"/>
     </constant>
+    <function-macro name="D3D12_STAGING_POOL_ALLOCATOR" c:identifier="GST_D3D12_STAGING_POOL_ALLOCATOR" introspectable="0">
+      <parameters>
+        <parameter name="obj">
+        </parameter>
+      </parameters>
+    </function-macro>
+    <function-macro name="D3D12_STAGING_POOL_ALLOCATOR_CLASS" c:identifier="GST_D3D12_STAGING_POOL_ALLOCATOR_CLASS" introspectable="0">
+      <parameters>
+        <parameter name="klass">
+        </parameter>
+      </parameters>
+    </function-macro>
+    <function-macro name="D3D12_STAGING_POOL_ALLOCATOR_GET_CLASS" c:identifier="GST_D3D12_STAGING_POOL_ALLOCATOR_GET_CLASS" introspectable="0">
+      <parameters>
+        <parameter name="obj">
+        </parameter>
+      </parameters>
+    </function-macro>
     <function-macro name="IS_D3D12_ALLOCATOR" c:identifier="GST_IS_D3D12_ALLOCATOR" introspectable="0">
       <parameters>
         <parameter name="obj">
@@ -2556,6 +2713,18 @@ Default is #GST_D3D12_CONVERTER_ALPHA_MODE_UNSPECIFIED.</doc>
         </parameter>
       </parameters>
     </function-macro>
+    <function-macro name="IS_D3D12_STAGING_POOL_ALLOCATOR" c:identifier="GST_IS_D3D12_STAGING_POOL_ALLOCATOR" introspectable="0">
+      <parameters>
+        <parameter name="obj">
+        </parameter>
+      </parameters>
+    </function-macro>
+    <function-macro name="IS_D3D12_STAGING_POOL_ALLOCATOR_CLASS" c:identifier="GST_IS_D3D12_STAGING_POOL_ALLOCATOR_CLASS" introspectable="0">
+      <parameters>
+        <parameter name="klass">
+        </parameter>
+      </parameters>
+    </function-macro>
     <constant name="MAP_D3D12" value="131072" c:type="GST_MAP_D3D12" version="1.26">
       <doc xml:space="preserve">Flag indicating that we should map the D3D12 resource instead of to system memory.</doc>
       <type name="Gst.MapFlags" c:type="GstMapFlags"/>
@@ -2631,6 +2800,70 @@ Default is #GST_D3D12_CONVERTER_ALPHA_MODE_UNSPECIFIED.</doc>
         <parameter name="data" transfer-ownership="none">
           <doc xml:space="preserve">a pointer to #GstD3D12FenceData</doc>
           <type name="D3D12FenceData" c:type="GstD3D12FenceData**"/>
+        </parameter>
+      </parameters>
+    </function>
+    <function name="d3d12_buffer_copy_bytes_into" c:identifier="gst_d3d12_buffer_copy_bytes_into" version="1.30">
+      <doc xml:space="preserve">Copies a byte range, using the direct queue for GPU copies. See
+gst_d3d12_buffer_copy_bytes_into_full().</doc>
+      <return-value transfer-ownership="none">
+        <doc xml:space="preserve">%TRUE if the GPU copy was submitted or the CPU copy completed</doc>
+        <type name="gboolean" c:type="gboolean"/>
+      </return-value>
+      <parameters>
+        <parameter name="dest" transfer-ownership="none">
+          <doc xml:space="preserve">a writable destination #GstBuffer</doc>
+          <type name="Gst.Buffer" c:type="GstBuffer*"/>
+        </parameter>
+        <parameter name="dest_offset" transfer-ownership="none">
+          <doc xml:space="preserve">byte offset from the start of @dest</doc>
+          <type name="gsize" c:type="gsize"/>
+        </parameter>
+        <parameter name="src" transfer-ownership="none">
+          <doc xml:space="preserve">source #GstBuffer</doc>
+          <type name="Gst.Buffer" c:type="GstBuffer*"/>
+        </parameter>
+        <parameter name="src_offset" transfer-ownership="none">
+          <doc xml:space="preserve">byte offset from the start of @src</doc>
+          <type name="gsize" c:type="gsize"/>
+        </parameter>
+        <parameter name="size" transfer-ownership="none">
+          <doc xml:space="preserve">number of bytes to copy</doc>
+          <type name="gsize" c:type="gsize"/>
+        </parameter>
+      </parameters>
+    </function>
+    <function name="d3d12_buffer_copy_bytes_into_full" c:identifier="gst_d3d12_buffer_copy_bytes_into_full" version="1.30" introspectable="0">
+      <doc xml:space="preserve">Submits a GPU copy when both buffers are backed by D3D12 buffer resources
+on the same device. Falls back to a CPU copy otherwise.</doc>
+      <return-value transfer-ownership="none">
+        <doc xml:space="preserve">%TRUE if the GPU copy was submitted or the CPU copy completed</doc>
+        <type name="gboolean" c:type="gboolean"/>
+      </return-value>
+      <parameters>
+        <parameter name="dest" transfer-ownership="none">
+          <doc xml:space="preserve">a writable destination #GstBuffer</doc>
+          <type name="Gst.Buffer" c:type="GstBuffer*"/>
+        </parameter>
+        <parameter name="dest_offset" transfer-ownership="none">
+          <doc xml:space="preserve">byte offset from the start of @dest</doc>
+          <type name="gsize" c:type="gsize"/>
+        </parameter>
+        <parameter name="src" transfer-ownership="none">
+          <doc xml:space="preserve">source #GstBuffer</doc>
+          <type name="Gst.Buffer" c:type="GstBuffer*"/>
+        </parameter>
+        <parameter name="src_offset" transfer-ownership="none">
+          <doc xml:space="preserve">byte offset from the start of @src</doc>
+          <type name="gsize" c:type="gsize"/>
+        </parameter>
+        <parameter name="size" transfer-ownership="none">
+          <doc xml:space="preserve">number of bytes to copy</doc>
+          <type name="gsize" c:type="gsize"/>
+        </parameter>
+        <parameter name="queue_type" transfer-ownership="none">
+          <doc xml:space="preserve">direct, compute or copy command queue to use</doc>
+          <type c:type="gint" name="gint"/>
         </parameter>
       </parameters>
     </function>
@@ -2999,6 +3232,18 @@ owned by external component and shared only for read-only operations.</doc>
         <parameter name="layout" transfer-ownership="none">
           <doc xml:space="preserve">D3D12_PLACED_SUBRESOURCE_FOOTPRINT</doc>
           <type c:type="gpointer" name="gpointer"/>
+        </parameter>
+      </parameters>
+    </function>
+    <function name="d3d12_staging_memory_get_resource_handle" c:identifier="gst_d3d12_staging_memory_get_resource_handle" version="1.30" introspectable="0">
+      <return-value transfer-ownership="none">
+        <doc xml:space="preserve">ID3D12Resource handle</doc>
+        <type c:type="gpointer" name="gpointer"/>
+      </return-value>
+      <parameters>
+        <parameter name="mem" transfer-ownership="none">
+          <doc xml:space="preserve">a #GstD3D12StagingMemory</doc>
+          <type name="D3D12StagingMemory" c:type="GstD3D12StagingMemory*"/>
         </parameter>
       </parameters>
     </function>

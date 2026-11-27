@@ -123,7 +123,10 @@ xmlstarlet ed --inplace \
     GES-1.0.gir
 
 # replace native D3D12 types
+staging_layouts='//_:constructor[@c:identifier="gst_d3d12_staging_pool_allocator_new"]/_:parameters/_:parameter[@name="layouts"]/_:array[@c:type="const D3D12_PLACED_SUBRESOURCE_FOOTPRINT*"]'
 xmlstarlet ed -L \
+    -d "$staging_layouts/* | $staging_layouts/@length | $staging_layouts/@zero-terminated" \
+    -r "$staging_layouts" -v 'type' \
     -i '///_:type[not(@name) and @c:type="ID3D12Resource*"]' -t 'attr' -n 'name' -v "gpointer" \
     -u '//_:type[@c:type="ID3D12Resource*"]/@c:type' -v "gpointer" \
     -i '///_:type[not(@name) and @c:type="ID3D12CommandAllocator*"]' -t 'attr' -n 'name' -v "gpointer" \
