@@ -14,6 +14,15 @@ and/or use gtk-doc annotations.  -->
     <alias name="VulkanHandleTypedef" c:type="GstVulkanHandleTypedef">
       <type name="guint64" c:type="uint64_t"/>
     </alias>
+    <constant name="BUFFER_POOL_OPTION_VULKAN_IMAGE_FORCE_MULTIPLANAR_YUV" value="GstBufferPoolOptionVulkanImageForceMultiplanarYUV" c:type="GST_BUFFER_POOL_OPTION_VULKAN_IMAGE_FORCE_MULTIPLANAR_YUV" version="1.30">
+      <doc xml:space="preserve">Like %GST_BUFFER_POOL_OPTION_VULKAN_IMAGE_MULTIPLANAR_YUV, which it
+implies, but for VK_IMAGE_USAGE_STORAGE_BIT usage the image is always a
+single multi-planar VkImage. If its format doesn't support STORAGE itself,
+it's created with VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT and
+VK_IMAGE_CREATE_EXTENDED_USAGE_BIT, and STORAGE is only valid for its
+per-plane views. If that isn't supported, the pool configuration fails.</doc>
+      <type name="utf8" c:type="gchar*"/>
+    </constant>
     <constant name="BUFFER_POOL_OPTION_VULKAN_IMAGE_MULTIPLANAR_YUV" value="GstBufferPoolOptionVulkanImageMultiplanarYUV" c:type="GST_BUFFER_POOL_OPTION_VULKAN_IMAGE_MULTIPLANAR_YUV" version="1.30">
       <doc xml:space="preserve">Opt-in for a single multi-planar VkImage (e.g. NV12) instead of
 per-plane images when the format and usage allow it. Use for
@@ -4407,9 +4416,14 @@ Must be called with gst_vulkan_image_memory_lock() called.</doc>
       </method>
       <method name="init_with_external_semaphore" c:identifier="gst_vulkan_image_memory_init_with_external_semaphore" version="1.30">
         <doc xml:space="preserve">Like gst_vulkan_image_memory_init() but also creates the backing timeline
-semaphore with the export capability given by @ext_flags.</doc>
+semaphore with the export capability given by @ext_flags.
+
+If @device does not support timeline semaphores and @ext_flags is 0, the
+memory is initialized without a timeline semaphore.</doc>
         <return-value transfer-ownership="none">
-          <doc xml:space="preserve">whether the memory was initialized</doc>
+          <doc xml:space="preserve">whether the memory was initialized. Fails if the timeline
+    semaphore cannot be created while @ext_flags is non-zero or @device
+    supports timeline semaphores.</doc>
           <type name="gboolean" c:type="gboolean"/>
         </return-value>
         <parameters>
@@ -6369,6 +6383,11 @@ See gst_vulkan_queue_submit_lock() for details on when this call is needed.</doc
         <doc xml:space="preserve">the #GstVulkanHandle containing the sempahore</doc>
         <type name="VulkanHandle" c:type="GstVulkanHandle*"/>
       </field>
+      <field name="export_handle_types" writable="1">
+        <doc xml:space="preserve">the VkExternalSemaphoreHandleTypeFlags the semaphore
+    was created exportable with, or 0</doc>
+        <type name="Vulkan.ExternalSemaphoreHandleTypeFlags" c:type="VkExternalSemaphoreHandleTypeFlags"/>
+      </field>
       <field name="lock" readable="0" private="1">
         <type name="GLib.Mutex" c:type="GMutex"/>
       </field>
@@ -7693,7 +7712,9 @@ level and one array layer that were created with
 format, extent, tiling and memory properties, and the usage of the source
 image without the video usage flags. The image data is copied with
 `vkCmdCopyImage` after the pending work signalled on the timeline semaphore
-of the source image, and gst_memory_copy() waits for the copy to complete.</doc>
+of the source image, and gst_memory_copy() waits for the copy to complete.
+The copy keeps the external memory handle types of the source image and the
+export handle types of its timeline semaphore.</doc>
     </docsection>
     <docsection name="vkimageview">
       <doc xml:space="preserve">#GstVulkanImageView is a wrapper around a `VkImageView` mostly for
@@ -8130,10 +8151,9 @@ packed into a single composite #GstVulkanImageMemory (@buffer has one
 memory), by deriving a single-plane view via the plane's own format and
 VK_IMAGE_ASPECT_PLANE_0_BIT &lt;&lt; @plane. That requires the image to be
 created with VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT; if it is missing, @error is
-set and %NULL is returned. The usage of such a view is restricted to the
-part of the image usage that the plane's format supports (e.g. without the
-video decode usages of a decoded image), which requires Vulkan 1.1 if the
-image has any usage the plane's format doesn't support.
+set and %NULL is returned, as well as if the plane's format supports none
+of the image usage. The view's usage is restricted as described in
+gst_vulkan_get_or_create_image_view_with_info().
 
 Any other combination (more than one but fewer memories than planes) fails,
 as do formats without planes (e.g. %GST_VIDEO_FORMAT_DMA_DRM).</doc>
@@ -8158,7 +8178,12 @@ as do formats without planes (e.g. %GST_VIDEO_FORMAT_DMA_DRM).</doc>
       </parameters>
     </function>
     <function name="vulkan_get_or_create_image_view_with_info" c:identifier="gst_vulkan_get_or_create_image_view_with_info" version="1.24">
-      <doc xml:space="preserve">Create a new #GstVulkanImageView with a specific @create_info.</doc>
+      <doc xml:space="preserve">Create a new #GstVulkanImageView with a specific @create_info.
+
+A new view gets only the part of @image's usage its format supports,
+unless @create_info already chains a VkImageViewUsageCreateInfo (requires
+Vulkan 1.1 or VK_KHR_maintenance2). Existing views are reused regardless of
+the pNext chain.</doc>
       <return-value transfer-ownership="full">
         <doc xml:space="preserve">a #GstVulkanImageView for @image matching the
                           original layout and format of @image</doc>
