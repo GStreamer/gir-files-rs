@@ -6667,6 +6667,10 @@ For example, this is used by glcolorconvert to fixate "target-texture" field.</d
           <doc xml:space="preserve">#GstStructure of the output caps</doc>
           <type name="Gst.Structure" c:type="GstStructure*"/>
         </parameter>
+        <parameter name="user_data" transfer-ownership="none" nullable="1" allow-none="1" closure="6">
+          <doc xml:space="preserve">The user data passed to gst_video_convertscale_fixate_caps()</doc>
+          <type name="gpointer" c:type="gpointer"/>
+        </parameter>
       </parameters>
     </callback>
     <record name="VideoConverter" c:type="GstVideoConverter" disguised="1" opaque="1">
@@ -11552,6 +11556,30 @@ separate step after unpacking.</doc>
           <type name="gpointer" c:type="gpointer"/>
         </array>
       </field>
+      <method name="check_tightly_packed" c:identifier="gst_video_frame_check_tightly_packed" version="1.30">
+        <doc xml:space="preserve">Checks the plane strides and offsets of @frame for row padding and gaps
+between planes. A tightly packed frame has, for each plane, a stride that
+is exactly the component width in bytes, and each plane starts right after
+the previous one.
+
+Complex, tiled and paletted formats are unsupported, as their layout can't
+be described by a per-component pixel stride. In that case %FALSE is
+returned and @tightly_packed is left untouched.</doc>
+        <return-value transfer-ownership="none">
+          <doc xml:space="preserve">%TRUE if the layout could be checked, otherwise %FALSE.</doc>
+          <type name="gboolean" c:type="gboolean"/>
+        </return-value>
+        <parameters>
+          <instance-parameter name="frame" transfer-ownership="none">
+            <doc xml:space="preserve">a mapped #GstVideoFrame</doc>
+            <type name="VideoFrame" c:type="const GstVideoFrame*"/>
+          </instance-parameter>
+          <parameter name="tightly_packed" direction="out" caller-allocates="0" transfer-ownership="full">
+            <doc xml:space="preserve">set to whether @frame is tightly packed on success</doc>
+            <type name="gboolean" c:type="gboolean*"/>
+          </parameter>
+        </parameters>
+      </method>
       <method name="copy" c:identifier="gst_video_frame_copy">
         <doc xml:space="preserve">Copy the contents from @src to @dest.
 
@@ -19340,7 +19368,7 @@ Returns (nullable): a #GstVideoConverter or %NULL if conversion is not possible.
         </parameter>
       </parameters>
     </function>
-    <function name="video_convertscale_fixate_caps" c:identifier="gst_video_convertscale_fixate_caps" version="1.30" introspectable="0">
+    <function name="video_convertscale_fixate_caps" c:identifier="gst_video_convertscale_fixate_caps" version="1.30">
       <doc xml:space="preserve">Fixates the output video format and resolution given the input caps and the pad direction.
 This uses heuristics to minimize the loss when converting the video format and/or resolution.
 
@@ -19365,8 +19393,9 @@ If %NULL, all format conversions are considered supported.</doc>
           <doc xml:space="preserve">The #GstVideoOrientationMethod</doc>
           <type name="VideoOrientationMethod" c:type="GstVideoOrientationMethod"/>
         </parameter>
-        <parameter name="format_loss" transfer-ownership="none" nullable="1" allow-none="1">
-          <doc xml:space="preserve">A callback to estimate the conversion loss, or %NULL</doc>
+        <parameter name="format_loss" transfer-ownership="none" nullable="1" allow-none="1" scope="call" closure="7">
+          <doc xml:space="preserve">A callback to
+  estimate the conversion loss, or %NULL</doc>
           <type name="VideoConvertScaleFormatLossFunc" c:type="GstVideoConvertScaleFormatLossFunc"/>
         </parameter>
         <parameter name="flags" transfer-ownership="none">
@@ -19380,6 +19409,10 @@ If %NULL, all format conversions are considered supported.</doc>
         <parameter name="othercaps" transfer-ownership="none">
           <doc xml:space="preserve">The output #GstCaps</doc>
           <type name="Gst.Caps" c:type="GstCaps*"/>
+        </parameter>
+        <parameter name="user_data" transfer-ownership="none" nullable="1" allow-none="1">
+          <doc xml:space="preserve">User data passed to @format_loss</doc>
+          <type name="gpointer" c:type="gpointer"/>
         </parameter>
       </parameters>
     </function>
